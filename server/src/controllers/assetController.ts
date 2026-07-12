@@ -310,13 +310,13 @@ export const getMyDashboardStats = async (req: AuthRequest, res: Response): Prom
         .lean(),
     ]);
 
-    // Mini-lists for SmartKpiCards (max 3 items each)
+    // Mini-lists for SmartKpiCards (max 4 items each)
     const [myOverdueAllocationsList, myRepairsList, myPendingRequestsList, myAssignedAssetsList] =
       await Promise.all([
         Allocation.find({ allocatedTo: userId, status: 'Overdue' })
           .populate('asset', 'name assetTag')
           .sort({ expectedReturnDate: 1 })
-          .limit(3)
+          .limit(4)
           .lean(),
         MaintenanceRequest.find({
           raisedBy: userId,
@@ -324,18 +324,18 @@ export const getMyDashboardStats = async (req: AuthRequest, res: Response): Prom
         })
           .populate('asset', 'name assetTag')
           .sort({ createdAt: -1 })
-          .limit(3)
+          .limit(4)
           .lean(),
         TransferRequestModel.find({ requestedBy: userId, status: 'Requested' })
           .populate('asset', 'name assetTag')
           .populate('toUser', 'name')
           .sort({ createdAt: -1 })
-          .limit(3)
+          .limit(4)
           .lean(),
         Allocation.find({ allocatedTo: userId, status: 'Active' })
           .populate('asset', 'name assetTag category')
           .sort({ allocationDate: -1 })
-          .limit(3)
+          .limit(4)
           .lean(),
       ]);
 

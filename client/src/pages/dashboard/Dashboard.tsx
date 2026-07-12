@@ -16,19 +16,19 @@ import { format, isToday, isTomorrow, formatDistanceToNow, isThisWeek } from 'da
 import ReturnAssetModal from '../../components/modals/ReturnAssetModal';
 import TransferRequestModal from '../../components/modals/TransferRequestModal';
 
-// ─── Icon map for notification types ─────────────────────────────────────────
+// ─── Icon map for notification types — all use product theme tokens ──────────
 const notifIcon = (type: string) => {
   const map: Record<string, React.ReactNode> = {
-    AssetAssigned:      <Package2 size={14} style={{ color: '#3b82f6' }} />,
-    MaintenanceApproved: <CheckCircle size={14} style={{ color: '#10b981' }} />,
-    MaintenanceRejected: <WrenchIcon size={14} style={{ color: '#ef4444' }} />,
-    BookingConfirmed:   <Calendar size={14} style={{ color: '#8b5cf6' }} />,
-    BookingCancelled:   <Calendar size={14} style={{ color: '#ef4444' }} />,
-    BookingReminder:    <Clock size={14} style={{ color: '#f59e0b' }} />,
-    TransferApproved:   <ArrowRightLeft size={14} style={{ color: '#10b981' }} />,
-    TransferRejected:   <ArrowRightLeft size={14} style={{ color: '#ef4444' }} />,
-    OverdueReturn:      <AlertTriangle size={14} style={{ color: '#ef4444' }} />,
-    AuditDiscrepancy:   <AlertTriangle size={14} style={{ color: '#f59e0b' }} />,
+    AssetAssigned:       <Package2 size={14} style={{ color: 'var(--accent)' }} />,
+    MaintenanceApproved: <CheckCircle size={14} style={{ color: 'var(--green)' }} />,
+    MaintenanceRejected: <WrenchIcon size={14} style={{ color: 'var(--red)' }} />,
+    BookingConfirmed:    <Calendar size={14} style={{ color: 'var(--purple)' }} />,
+    BookingCancelled:    <Calendar size={14} style={{ color: 'var(--red)' }} />,
+    BookingReminder:     <Clock size={14} style={{ color: 'var(--amber)' }} />,
+    TransferApproved:    <ArrowRightLeft size={14} style={{ color: 'var(--green)' }} />,
+    TransferRejected:    <ArrowRightLeft size={14} style={{ color: 'var(--red)' }} />,
+    OverdueReturn:       <AlertTriangle size={14} style={{ color: 'var(--red)' }} />,
+    AuditDiscrepancy:    <AlertTriangle size={14} style={{ color: 'var(--amber)' }} />,
   };
   return map[type] ?? <Bell size={14} style={{ color: 'var(--text-muted)' }} />;
 };
@@ -280,289 +280,167 @@ const Dashboard: React.FC = () => {
             </div>
           )}
 
-          {/* ═══ My Workspace — Smart KPI Cards ═══════════════════════════ */}
-          <div style={{ marginBottom: 24 }}>
-            <SectionTitle
-              title="My Workspace"
-              sub={isEmployee ? 'Your personal asset metrics' : 'Your personal metrics'}
-            />
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-              gap: 14,
-              alignItems: 'start',
-            }}>
-
-              {/* My Assigned Assets */}
-              <SmartKpiCard
-                label="My Assigned Assets"
-                icon={<Briefcase size={18} />}
-                color="blue"
-                dataArray={myAssignedAssetsList}
-                totalCount={myStats.myAssignedAssets ?? 0}
-                renderItem={(item) => (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                      {item.asset?.name || '—'}
-                    </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>
-                      {item.asset?.assetTag}
-                    </span>
-                  </div>
-                )}
-                emptyStateCTA="Browse Assets"
-                onEmptyAction={() => navigate('/assets')}
-                onViewAll={() => navigate('/assets')}
-              />
-
-              {/* My Active Bookings */}
-              <SmartKpiCard
-                label="My Active Bookings"
-                icon={<Calendar size={18} />}
-                color="cyan"
-                dataArray={myUpcomingBookings.slice(0, 3)}
-                totalCount={myStats.myActiveBookings ?? 0}
-                renderItem={(item) => (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                      {item.asset?.name || '—'}
-                    </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>
-                      {format(new Date(item.startTime), 'h:mm a')}
-                    </span>
-                  </div>
-                )}
-                emptyStateCTA="+ Book a Resource"
-                onEmptyAction={() => navigate('/bookings/new')}
-                onViewAll={() => navigate('/bookings')}
-              />
-
-              {/* My Pending Requests */}
-              <SmartKpiCard
-                label="My Pending Requests"
-                icon={<Send size={18} />}
-                color="purple"
-                dataArray={myPendingRequestsList}
-                totalCount={myStats.myPendingRequests ?? 0}
-                renderItem={(item) => (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                      {item.asset?.name || '—'}
-                    </span>
-                    <span style={{ fontSize: 11, color: '#8b5cf6', flexShrink: 0 }}>Pending</span>
-                  </div>
-                )}
-                emptyStateCTA="+ Raise Request"
-                onEmptyAction={() => setShowTransferModal(true)}
-                onViewAll={() => navigate('/allocations?tab=transfers')}
-              />
-
-              {/* My Items in Repair */}
-              <SmartKpiCard
-                label="My Items in Repair"
-                icon={<Wrench size={18} />}
-                color="amber"
-                dataArray={myRepairsList}
-                totalCount={myStats.myItemsInRepair ?? 0}
-                renderItem={(item) => (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                      {item.asset?.name || '—'}
-                    </span>
-                    <span style={{ fontSize: 11, color: '#f59e0b', flexShrink: 0 }}>
-                      {item.status === 'Pending' ? 'Pending' :
-                       item.status === 'InProgress' ? 'In Progress' : item.status}
-                    </span>
-                  </div>
-                )}
-                onViewAll={() => navigate('/maintenance')}
-              />
-
-              {/* Overdue Returns — critical alert */}
-              <SmartKpiCard
-                label="Overdue Returns"
-                icon={<AlertTriangle size={18} />}
-                color="red"
-                dataArray={myOverdueAllocationsList}
-                totalCount={myStats.myOverdueReturns ?? 0}
-                criticalAlert
-                pulse={(myStats.myOverdueReturns ?? 0) > 0}
-                renderItem={(item) => {
-                  const daysLate = item.expectedReturnDate
-                    ? Math.floor((Date.now() - new Date(item.expectedReturnDate).getTime()) / 86400000)
-                    : null;
-                  return (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                        {item.asset?.assetTag || item.asset?.name || '—'}
-                      </span>
-                      <span style={{ fontSize: 11, color: '#ef4444', flexShrink: 0, fontWeight: 600 }}>
-                        {daysLate !== null ? `${daysLate}d late` : 'Overdue'}
-                      </span>
-                    </div>
-                  );
-                }}
-                onViewAll={() => navigate('/allocations?status=Overdue')}
-              />
-
-            </div>
-          </div>
-
-          {/* ═══ Two-column layout: 3fr | 2fr ════════════════════════════════ */}
+          {/* ═══ Main Content Layout ══════════════════════════════════════════ */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: '3fr 2fr',
-            gap: 16,
+            gridTemplateColumns: '1fr 340px',
+            gap: 24,
             alignItems: 'start',
           }}>
-
-            {/* ── LEFT: Upcoming Schedule ─────────────────────────────────── */}
-            <Panel
-              title="Upcoming Schedule"
-              sub={scheduleTab === 'Bookings' ? 'Your resource bookings' : 'Asset return deadlines'}
-              icon={<Calendar size={15} />}
-              rightEl={
-                <TabToggle
-                  tabs={['Bookings', 'Returns']}
-                  active={scheduleTab}
-                  onChange={(t) => setScheduleTab(t as 'Bookings' | 'Returns')}
-                />
-              }
-            >
-              <div style={{ overflowY: 'auto', maxHeight: 420, flex: 1 }}>
-                {/* ── BOOKINGS tab ── */}
-                {scheduleTab === 'Bookings' && (
-                  myUpcomingBookings.length === 0
-                    ? <EmptyState
-                        message="No upcoming bookings."
-                        cta="Book a Resource"
-                        onCta={() => navigate('/bookings/new')}
-                      />
-                    : Object.entries(bookingGroups).map(([dateKey, items]) => (
-                        <div key={dateKey}>
-                          <div style={{
-                            padding: '8px 18px 4px',
-                            fontSize: 11, fontWeight: 700,
-                            textTransform: 'uppercase', letterSpacing: '0.08em',
-                            color: 'var(--text-muted)',
-                            background: 'rgba(255,255,255,0.02)',
-                            borderBottom: '1px solid var(--border-light)',
-                          }}>
-                            {dateKey}
-                          </div>
-                          {items.map((b: any) => (
-                            <div
-                              key={b._id}
-                              onClick={() => navigate('/bookings')}
-                              style={{
-                                padding: '11px 18px',
-                                borderBottom: '1px solid var(--border-light)',
-                                display: 'flex', justifyContent: 'space-between',
-                                alignItems: 'center', cursor: 'pointer',
-                                transition: 'background 0.12s',
-                              }}
-                              onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.background = 'rgba(255,255,255,0.03)'}
-                              onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = 'transparent'}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <div style={{
-                                  width: 3, height: 32, borderRadius: 99,
-                                  background: 'linear-gradient(180deg, #8b5cf6, #3b82f6)',
-                                  flexShrink: 0,
-                                }} />
-                                <div>
-                                  <div style={{ fontSize: 13, fontWeight: 500 }}>{b.asset?.name}</div>
-                                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                    {b.purpose || 'Booked resource'}
-                                  </div>
-                                </div>
-                              </div>
-                              <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>
-                                  {format(new Date(b.startTime), 'h:mm a')}
-                                </div>
-                                <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                                  → {format(new Date(b.endTime), 'h:mm a')}
-                                </div>
-                              </div>
-                            </div>
-                          ))}
+            {/* LEFT COLUMN: Workspace + Actions */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+              <div>
+                <SectionTitle title="My Workspace" sub="Your personal metrics" />
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: 14,
+                }}>
+                  <SmartKpiCard
+                    label="My Assigned Assets" icon={<Briefcase size={18} />}
+                    dataArray={myAssignedAssetsList} totalCount={myStats.myAssignedAssets ?? 0}
+                    renderItem={(item) => (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.asset?.name || '—'}</span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{item.asset?.assetTag}</span>
+                      </div>
+                    )}
+                    emptyStateCTA="Browse Assets"
+                    onEmptyAction={() => navigate('/assets')}
+                    onViewAll={() => navigate('/assets')}
+                  />
+                  <SmartKpiCard
+                    label="My Active Bookings" icon={<Calendar size={18} />}
+                    dataArray={myUpcomingBookings.slice(0, 4)} totalCount={myStats.myActiveBookings ?? 0}
+                    renderItem={(item) => (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.asset?.name || '—'}</span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>{format(new Date(item.startTime), 'h:mm a')}</span>
+                      </div>
+                    )}
+                    emptyStateCTA="+ Book a Resource"
+                    onEmptyAction={() => navigate('/bookings/new')}
+                    onViewAll={() => navigate('/bookings')}
+                  />
+                  <SmartKpiCard
+                    label="My Pending Requests" icon={<Send size={18} />}
+                    dataArray={myPendingRequestsList} totalCount={myStats.myPendingRequests ?? 0}
+                    renderItem={(item) => (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.asset?.name || '—'}</span>
+                        <span style={{ fontSize: 11, color: 'var(--accent)', flexShrink: 0 }}>Pending</span>
+                      </div>
+                    )}
+                    emptyStateCTA="+ Raise Request"
+                    onEmptyAction={() => setShowTransferModal(true)}
+                    onViewAll={() => navigate('/allocations?tab=transfers')}
+                  />
+                  <SmartKpiCard
+                    label="My Items in Repair" icon={<Wrench size={18} />}
+                    dataArray={myRepairsList} totalCount={myStats.myItemsInRepair ?? 0}
+                    renderItem={(item) => (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.asset?.name || '—'}</span>
+                        <span style={{ fontSize: 11, color: 'var(--amber)', flexShrink: 0 }}>
+                          {item.status === 'InProgress' ? 'In Progress' : item.status}
+                        </span>
+                      </div>
+                    )}
+                    onViewAll={() => navigate('/maintenance')}
+                  />
+                  <SmartKpiCard
+                    label="Overdue Returns" icon={<AlertTriangle size={18} />}
+                    criticalAlert pulse={(myStats.myOverdueReturns ?? 0) > 0}
+                    dataArray={myOverdueAllocationsList} totalCount={myStats.myOverdueReturns ?? 0}
+                    renderItem={(item) => {
+                      const daysLate = item.expectedReturnDate
+                        ? Math.floor((Date.now() - new Date(item.expectedReturnDate).getTime()) / 86400000)
+                        : null;
+                      return (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.asset?.assetTag || item.asset?.name || '—'}</span>
+                          <span style={{ fontSize: 11, color: 'var(--red)', flexShrink: 0, fontWeight: 600 }}>
+                            {daysLate !== null ? `${daysLate}d late` : 'Overdue'}
+                          </span>
                         </div>
-                      ))
-                )}
-
-                {/* ── RETURNS tab ── */}
-                {scheduleTab === 'Returns' && (
-                  returnsToShow.length === 0
-                    ? <EmptyState message="All clear! No returns due in the next 2 weeks." />
-                    : Object.entries(returnGroups).map(([dateKey, items]) => (
-                        <div key={dateKey}>
-                          <div style={{
-                            padding: '8px 18px 4px',
-                            fontSize: 11, fontWeight: 700,
-                            textTransform: 'uppercase', letterSpacing: '0.08em',
-                            color: 'var(--text-muted)',
-                            background: 'rgba(255,255,255,0.02)',
-                            borderBottom: '1px solid var(--border-light)',
-                          }}>
-                            {dateKey}
-                          </div>
-                          {items.map((r: any) => {
-                            const isOverdue = r.status === 'Overdue';
-                            return (
-                              <div
-                                key={r._id}
-                                onClick={() => navigate(`/assets/${r.asset?._id}`)}
-                                style={{
-                                  padding: '11px 18px',
-                                  borderBottom: '1px solid var(--border-light)',
-                                  display: 'flex', justifyContent: 'space-between',
-                                  alignItems: 'center', cursor: 'pointer',
-                                  background: isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent',
-                                  transition: 'background 0.12s',
-                                }}
-                                onMouseEnter={e => !isOverdue && ((e.currentTarget as HTMLDivElement).style.background = 'rgba(255,255,255,0.03)')}
-                                onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent'}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                  <div style={{
-                                    width: 3, height: 32, borderRadius: 99,
-                                    background: isOverdue
-                                      ? '#ef4444'
-                                      : 'linear-gradient(180deg, #10b981, #3b82f6)',
-                                    flexShrink: 0,
-                                  }} />
-                                  <div>
-                                    <div style={{ fontSize: 13, fontWeight: 500 }}>{r.asset?.name}</div>
-                                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                      {isEmployee ? r.asset?.assetTag : `Held by ${r.allocatedTo?.name || '—'}`}
-                                    </div>
-                                  </div>
-                                </div>
-                                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                                  <div style={{
-                                    fontSize: 12, fontWeight: 600,
-                                    color: isOverdue ? '#ef4444' : 'var(--text-secondary)',
-                                  }}>
-                                    {r.expectedReturnDate
-                                      ? format(new Date(r.expectedReturnDate), 'MMM d')
-                                      : '—'}
-                                  </div>
-                                  {isOverdue && (
-                                    <div style={{ fontSize: 10, color: '#ef4444', marginTop: 1 }}>Overdue</div>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ))
-                )}
+                      );
+                    }}
+                    onViewAll={() => navigate('/allocations?status=Overdue')}
+                  />
+                </div>
               </div>
-            </Panel>
 
-            {/* ── RIGHT column: stacked ───────────────────────────────────── */}
+              <Panel title="Quick Actions" icon={<CheckCircle size={15} />}>
+                <div style={{ padding: '12px 14px', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <button onClick={() => navigate('/bookings/new')} className="btn btn-secondary" style={{ fontSize: 13 }}>Book Resource</button>
+                  <button onClick={() => setShowReturnModal(true)} className="btn btn-secondary" style={{ fontSize: 13 }}>Initiate Return</button>
+                  <button onClick={() => setShowTransferModal(true)} className="btn btn-secondary" style={{ fontSize: 13 }}>Request Transfer</button>
+                </div>
+              </Panel>
+            </div>
+
+            {/* RIGHT COLUMN: Schedule + Notifications */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <Panel
+                title="Upcoming Schedule"
+                sub={scheduleTab === 'Bookings' ? 'Your resource bookings' : 'Asset return deadlines'}
+                icon={<Calendar size={15} />}
+                rightEl={<TabToggle tabs={['Bookings', 'Returns']} active={scheduleTab} onChange={(t) => setScheduleTab(t as 'Bookings' | 'Returns')} />}
+              >
+                <div style={{ maxHeight: 300, overflowY: 'auto' }}>
+                  {scheduleTab === 'Bookings' ? (
+                    myUpcomingBookings.length === 0
+                      ? <EmptyState message="No upcoming bookings." cta="Book a Resource" onCta={() => navigate('/bookings/new')} />
+                      : Object.entries(bookingGroups).map(([dateKey, items]) => (
+                          <div key={dateKey}>
+                            <div style={{ padding: '6px 14px 3px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--border-light)' }}>{dateKey}</div>
+                            {items.map((b: any) => (
+                              <div key={b._id} onClick={() => navigate('/bookings')}
+                                style={{ padding: '9px 14px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+                                onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.background = 'rgba(255,255,255,0.03)'}
+                                onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = 'transparent'}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <div style={{ width: 3, height: 28, borderRadius: 99, background: 'var(--accent)', flexShrink: 0 }} />
+                                  <div>
+                                    <div style={{ fontSize: 12.5, fontWeight: 500 }}>{b.asset?.name}</div>
+                                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{b.purpose || 'Booked'}</div>
+                                  </div>
+                                </div>
+                                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', fontWeight: 500 }}>{format(new Date(b.startTime), 'h:mm a')}</div>
+                              </div>
+                            ))}
+                          </div>
+                        ))
+                  ) : (
+                    returnsToShow.length === 0
+                      ? <EmptyState message="All clear! No returns due in the next 2 weeks." />
+                      : Object.entries(returnGroups).map(([dateKey, items]) => (
+                          <div key={dateKey}>
+                            <div style={{ padding: '6px 14px 3px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--border-light)' }}>{dateKey}</div>
+                            {items.map((r: any) => {
+                              const isOverdue = r.status === 'Overdue';
+                              return (
+                                <div key={r._id} onClick={() => navigate(`/assets/${r.asset?._id}`)}
+                                  style={{ padding: '9px 14px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', background: isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent' }}
+                                  onMouseEnter={e => !isOverdue && ((e.currentTarget as HTMLDivElement).style.background = 'rgba(255,255,255,0.03)')}
+                                  onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent'}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                    <div style={{ width: 3, height: 28, borderRadius: 99, background: isOverdue ? 'var(--red)' : 'var(--green)', flexShrink: 0 }} />
+                                    <div style={{ fontSize: 12.5, fontWeight: 500 }}>{r.asset?.name}</div>
+                                  </div>
+                                  <div style={{ fontSize: 11.5, fontWeight: 600, color: isOverdue ? 'var(--red)' : 'var(--text-secondary)' }}>
+                                    {r.expectedReturnDate ? format(new Date(r.expectedReturnDate), 'MMM d') : '—'}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))
+                  )}
+                </div>
+              </Panel>
 
               {/* Activity & Alerts Feed */}
               <Panel
@@ -570,13 +448,7 @@ const Dashboard: React.FC = () => {
                 sub="Recent events on your account"
                 icon={<Bell size={15} />}
                 rightEl={
-                  <button
-                    onClick={() => navigate('/notifications')}
-                    style={{
-                      background: 'none', border: 'none', cursor: 'pointer',
-                      color: 'var(--accent)', fontSize: 12, padding: 0,
-                    }}
-                  >
+                  <button onClick={() => navigate('/notifications')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 12, padding: 0 }}>
                     View all
                   </button>
                 }
@@ -594,114 +466,22 @@ const Dashboard: React.FC = () => {
                           qc.invalidateQueries({ queryKey: ['notifications', 'dashboard'] });
                           qc.invalidateQueries({ queryKey: ['notifications', 'recent'] });
                         }}
-                        style={{
-                          padding: '10px 18px',
-                          borderBottom: '1px solid var(--border-light)',
-                          background: n.isRead ? 'transparent' : 'rgba(59,130,246,0.04)',
-                          cursor: n.link ? 'pointer' : 'default',
-                          display: 'flex', alignItems: 'flex-start', gap: 10,
-                          transition: 'background 0.1s',
-                        }}
+                        style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-light)', background: n.isRead ? 'transparent' : 'var(--accent-glow)', cursor: n.link ? 'pointer' : 'default', display: 'flex', alignItems: 'flex-start', gap: 8 }}
                         onMouseEnter={e => { if (n.link) (e.currentTarget as HTMLDivElement).style.background = 'rgba(255,255,255,0.03)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = n.isRead ? 'transparent' : 'rgba(59,130,246,0.04)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = n.isRead ? 'transparent' : 'var(--accent-glow)'; }}
                       >
-                        <div style={{
-                          width: 28, height: 28, borderRadius: 7, flexShrink: 0,
-                          background: 'rgba(255,255,255,0.05)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          marginTop: 1,
-                        }}>
+                        <div style={{ width: 26, height: 26, borderRadius: 6, flexShrink: 0, background: 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
                           {notifIcon(n.type)}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{
-                            fontSize: 12.5,
-                            color: n.isRead ? 'var(--text-secondary)' : 'var(--text-primary)',
-                            lineHeight: 1.4,
-                          }}>
-                            {!n.isRead && (
-                              <span style={{
-                                display: 'inline-block', width: 5, height: 5,
-                                background: 'var(--accent)', borderRadius: '50%',
-                                marginRight: 5, verticalAlign: 'middle',
-                              }} />
-                            )}
+                          <div style={{ fontSize: 12, color: n.isRead ? 'var(--text-secondary)' : 'var(--text-primary)', lineHeight: 1.4 }}>
+                            {!n.isRead && <span style={{ display: 'inline-block', width: 5, height: 5, background: 'var(--accent)', borderRadius: '50%', marginRight: 5, verticalAlign: 'middle' }} />}
                             {n.message}
                           </div>
-                          <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                            {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
-                          </div>
+                          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</div>
                         </div>
                       </div>
                     ))
-                  )}
-                </div>
-              </Panel>
-
-              {/* Quick Actions */}
-              <Panel title="Quick Actions" icon={<CheckCircle size={15} />}>
-                <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  {canManageAssets && (
-                    <button
-                      onClick={() => navigate('/assets/new')}
-                      className="btn btn-secondary"
-                      style={{ justifyContent: 'flex-start', gap: 9, fontSize: 13 }}
-                    >
-                      <Package size={15} style={{ color: 'var(--accent)' }} />
-                      Register New Asset
-                    </button>
-                  )}
-                  <button
-                    onClick={() => navigate('/bookings/new')}
-                    className="btn btn-secondary"
-                    style={{ justifyContent: 'flex-start', gap: 9, fontSize: 13 }}
-                  >
-                    <Calendar size={15} style={{ color: '#8b5cf6' }} />
-                    Book a Resource
-                  </button>
-                  <button
-                    onClick={() => navigate('/maintenance/new')}
-                    className="btn btn-secondary"
-                    style={{ justifyContent: 'flex-start', gap: 9, fontSize: 13 }}
-                  >
-                    <Wrench size={15} style={{ color: '#f59e0b' }} />
-                    Raise Maintenance Request
-                  </button>
-                  <button
-                    onClick={() => setShowReturnModal(true)}
-                    className="btn btn-secondary"
-                    style={{ justifyContent: 'flex-start', gap: 9, fontSize: 13 }}
-                  >
-                    <CornerDownLeft size={15} style={{ color: '#10b981' }} />
-                    Initiate Return
-                  </button>
-                  <button
-                    onClick={() => setShowTransferModal(true)}
-                    className="btn btn-secondary"
-                    style={{ justifyContent: 'flex-start', gap: 9, fontSize: 13 }}
-                  >
-                    <ArrowRightLeft size={15} style={{ color: '#06b6d4' }} />
-                    Request Asset Transfer
-                  </button>
-                  {canManageAssets && (
-                    <button
-                      onClick={() => navigate('/allocations')}
-                      className="btn btn-secondary"
-                      style={{ justifyContent: 'flex-start', gap: 9, fontSize: 13 }}
-                    >
-                      <ArrowRightLeft size={15} style={{ color: '#10b981' }} />
-                      Manage Allocations
-                    </button>
-                  )}
-                  {isAdmin && (
-                    <button
-                      onClick={() => navigate('/org')}
-                      className="btn btn-secondary"
-                      style={{ justifyContent: 'flex-start', gap: 9, fontSize: 13 }}
-                    >
-                      <Package size={15} style={{ color: '#ef4444' }} />
-                      Organization Setup
-                    </button>
                   )}
                 </div>
               </Panel>
