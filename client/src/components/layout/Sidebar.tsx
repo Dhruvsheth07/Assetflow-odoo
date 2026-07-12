@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { notificationsApi } from '../../api/services';
+import { formatDistanceToNow } from 'date-fns';
 import {
   LayoutDashboard,
   Building2,
@@ -13,6 +16,7 @@ import {
   LogOut,
   ChevronRight,
   ChevronLeft,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -67,6 +71,21 @@ const Sidebar: React.FC<{
   const navigate = useNavigate();
   // hover-expand when collapsed
   const [hovered, setHovered] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  const { data, refetch } = useQuery({
+    queryKey: ['notifications', 'recent'],
+    queryFn: () => notificationsApi.getAll({ limit: 8 }),
+    refetchInterval: 30000,
+  });
+
+  const unreadCount = data?.unreadCount || 0;
+  const notifications = data?.notifications || [];
+
+  const handleMarkAllRead = async () => {
+    await notificationsApi.markAllRead();
+    refetch();
+  };
 
   const handleLogout = () => {
     logout();
@@ -279,6 +298,7 @@ const Sidebar: React.FC<{
             padding: '10px 8px',
             borderTop: '1px solid rgba(255,255,255,0.06)',
             flexShrink: 0,
+            position: 'relative',
           }}
         >
           <div
@@ -289,74 +309,216 @@ const Sidebar: React.FC<{
               gap: open ? 10 : 12,
               padding: open ? '8px 10px' : '8px 4px',
               borderRadius: 9,
-              justifyContent: open ? 'flex-start' : 'center',
+              justifyContent: open ? 'space-between' : 'center',
             }}
           >
-            {/* Avatar */}
-            <div
-              className="avatar"
-              title={!open ? user?.name : undefined}
-              style={{ width: 30, height: 30, fontSize: 11, flexShrink: 0 }}
-            >
-              {initials}
-            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {/* Avatar */}
+              <div
+                className="avatar"
+                title={!open ? user?.name : undefined}
+                style={{ width: 30, height: 30, fontSize: 11, flexShrink: 0 }}
+              >
+                {initials}
+              </div>
 
-            {/* Name / role */}
-            <div
-              style={{
-                flex: 1,
-                minWidth: 0,
-                overflow: 'hidden',
-                opacity: open ? 1 : 0,
-                maxWidth: open ? 200 : 0,
-                transition: 'opacity 0.2s, max-width 0.2s',
-                whiteSpace: 'nowrap',
-                display: open ? 'block' : 'none',
-              }}
-            >
+              {/* Name / role */}
               <div
                 style={{
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
+                  flex: 1,
+                  minWidth: 0,
                   overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  opacity: open ? 1 : 0,
+                  maxWidth: open ? 140 : 0,
+                  transition: 'opacity 0.2s, max-width 0.2s',
+                  whiteSpace: 'nowrap',
+                  display: open ? 'block' : 'none',
                 }}
               >
-                {user?.name}
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {user?.name}
+                </div>
+                <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{user?.role}</div>
               </div>
-              <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{user?.role}</div>
             </div>
 
-            {/* Logout */}
-            <button
-              onClick={handleLogout}
-              title="Logout"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-muted)',
-                padding: 4,
-                borderRadius: 6,
-                transition: 'color 0.15s, transform 0.15s',
-                display: 'flex',
-                flexShrink: 0,
-              }}
-              onMouseEnter={(e) => { 
-                (e.currentTarget as HTMLButtonElement).style.color = '#ef4444';
-                if (!open) (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
-              }}
-              onMouseLeave={(e) => { 
-                (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)';
-                if (!open) (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
-              }}
-            >
-              <LogOut size={open ? 14 : 16} />
-            </button>
+            <div style={{ display: 'flex', flexDirection: open ? 'row' : 'column', gap: 6 }}>
+              {/* Notifications */}
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                title="Notifications"
+                style={{
+                  position: 'relative',
+                  background: showNotifications ? 'rgba(255,255,255,0.1)' : 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: showNotifications ? 'var(--text-primary)' : 'var(--text-muted)',
+                  padding: 4,
+                  borderRadius: 6,
+                  transition: 'background 0.15s, color 0.15s, transform 0.15s',
+                  display: 'flex',
+                  flexShrink: 0,
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-primary)';
+                  if (!open) (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
+                }}
+                onMouseLeave={(e) => {
+                  if (!showNotifications) (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)';
+                  if (!open) (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+                }}
+              >
+                <Bell size={open ? 14 : 16} />
+                {unreadCount > 0 && (
+                  <span style={{
+                    position: 'absolute', top: -2, right: -2,
+                    background: '#ef4444', color: 'white',
+                    fontSize: 9, fontWeight: 700,
+                    borderRadius: 9999, minWidth: 14, height: 14,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    padding: '0 2px',
+                  }}>
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Logout */}
+              <button
+                onClick={handleLogout}
+                title="Logout"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--text-muted)',
+                  padding: 4,
+                  borderRadius: 6,
+                  transition: 'color 0.15s, transform 0.15s',
+                  display: 'flex',
+                  flexShrink: 0,
+                }}
+                onMouseEnter={(e) => { 
+                  (e.currentTarget as HTMLButtonElement).style.color = '#ef4444';
+                  if (!open) (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
+                }}
+                onMouseLeave={(e) => { 
+                  (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)';
+                  if (!open) (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+                }}
+              >
+                <LogOut size={open ? 14 : 16} />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
+
+      {/* Notifications Section Out Panel */}
+      {showNotifications && (
+        <div style={{
+          position: 'fixed',
+          left: 12 + width + 12, // 12px sidebar left + sidebar width + 12px gap
+          top: 12,
+          bottom: 12,
+          width: 380,
+          background: 'rgba(14, 16, 23, 0.92)',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: 16,
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          boxShadow: '0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04)',
+          zIndex: 50,
+          display: 'flex',
+          flexDirection: 'column',
+          animation: 'fadeIn 0.2s ease-out',
+        }}>
+          {/* Header */}
+          <div style={{ padding: '20px 24px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(59,130,246,0.15)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Bell size={16} />
+              </div>
+              <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>Notifications</span>
+            </div>
+            {unreadCount > 0 && (
+              <button
+                onClick={handleMarkAllRead}
+                style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500 }}
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+          
+          {/* List */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '12px 0' }}>
+            {notifications.length === 0 ? (
+              <div style={{ padding: '32px 24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+                <Bell size={32} style={{ opacity: 0.2, margin: '0 auto 16px' }} />
+                You have no recent notifications.
+              </div>
+            ) : (
+              notifications.map((n: any) => (
+                <div
+                  key={n._id}
+                  style={{
+                    padding: '16px 24px',
+                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                    background: n.isRead ? 'transparent' : 'rgba(59,130,246,0.04)',
+                    cursor: 'pointer',
+                    transition: 'background 0.15s',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget as HTMLDivElement).style.background = 'rgba(255,255,255,0.04)'}
+                  onMouseLeave={(e) => (e.currentTarget as HTMLDivElement).style.background = n.isRead ? 'transparent' : 'rgba(59,130,246,0.04)'}
+                  onClick={() => {
+                    notificationsApi.markRead(n._id).then(() => refetch());
+                    if (n.link) navigate(n.link);
+                    setShowNotifications(false);
+                  }}
+                >
+                  <div style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 6, lineHeight: 1.4 }}>
+                    {!n.isRead && (
+                      <span style={{ display: 'inline-block', width: 6, height: 6, background: 'var(--accent)', borderRadius: '50%', marginRight: 8, verticalAlign: 'middle', marginTop: -2 }} />
+                    )}
+                    {n.message}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 500 }}>
+                    {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          
+          {/* Footer */}
+          <div style={{ padding: '16px 24px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+            <button
+              onClick={() => { navigate('/notifications'); setShowNotifications(false); }}
+              className="btn btn-secondary"
+              style={{ width: '100%', justifyContent: 'center' }}
+            >
+              View All Activity
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Click outside to close notifications */}
+      {showNotifications && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 39 }}
+          onClick={() => setShowNotifications(false)}
+        />
+      )}
     </>
   );
 };

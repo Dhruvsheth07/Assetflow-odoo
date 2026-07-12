@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import Sidebar, { SIDEBAR_COLLAPSED_W, SIDEBAR_EXPANDED_W } from './Sidebar';
-import Topbar from './Topbar';
 import { Outlet } from 'react-router-dom';
 
 const AppShell: React.FC = () => {
@@ -22,9 +21,10 @@ const AppShell: React.FC = () => {
           transition: 'margin-left 0.25s cubic-bezier(0.4,0,0.2,1)',
           minWidth: 0,
           flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
-        <Topbar />
         <div style={{ flex: 1, padding: '24px', overflowY: 'auto' }}>
           <Outlet />
         </div>
