@@ -10,6 +10,7 @@ import {
 import { assetsApi, notificationsApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
 import KpiCard from '../../components/ui/KpiCard';
+import SmartKpiCard from '../../components/ui/SmartKpiCard';
 import showToast from '../../lib/toast';
 import { format, isToday, isTomorrow, formatDistanceToNow, isThisWeek } from 'date-fns';
 import ReturnAssetModal from '../../components/modals/ReturnAssetModal';
@@ -171,6 +172,11 @@ const Dashboard: React.FC = () => {
   const myUpcomingReturns: any[] = myData?.myUpcomingReturns || [];
   const myUpcomingBookings: any[] = myData?.myUpcomingBookings || [];
   const notifications: any[] = notifData?.notifications || [];
+  // SmartKpiCard mini-lists
+  const myAssignedAssetsList: any[] = myData?.myAssignedAssetsList || [];
+  const myOverdueAllocationsList: any[] = myData?.myOverdueAllocationsList || [];
+  const myRepairsList: any[] = myData?.myRepairsList || [];
+  const myPendingRequestsList: any[] = myData?.myPendingRequestsList || [];
 
   const isLoading = isEmployee ? myLoading : (globalLoading || myLoading);
 
@@ -274,7 +280,7 @@ const Dashboard: React.FC = () => {
             </div>
           )}
 
-          {/* ═══ My Workspace KPIs ════════════════════════════════════════════ */}
+          {/* ═══ My Workspace — Smart KPI Cards ═══════════════════════════ */}
           <div style={{ marginBottom: 24 }}>
             <SectionTitle
               title="My Workspace"
@@ -282,26 +288,123 @@ const Dashboard: React.FC = () => {
             />
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
               gap: 14,
+              alignItems: 'start',
             }}>
-              <KpiCard label="My Assigned Assets" value={myStats.myAssignedAssets ?? 0}
-                icon={<Briefcase size={20} />} color="blue"
-                onClick={() => navigate('/assets')} />
-              <KpiCard label="My Active Bookings" value={myStats.myActiveBookings ?? 0}
-                icon={<Calendar size={20} />} color="cyan"
-                onClick={() => navigate('/bookings')} />
-              <KpiCard label="My Pending Requests" value={myStats.myPendingRequests ?? 0}
-                icon={<Send size={20} />} color="purple"
-                onClick={() => navigate('/allocations?tab=transfers')} />
-              <KpiCard label="My Items in Repair" value={myStats.myItemsInRepair ?? 0}
-                icon={<Wrench size={20} />} color="amber"
-                onClick={() => navigate('/maintenance')} />
-              <KpiCard label="Overdue Returns" value={myStats.myOverdueReturns ?? 0}
-                icon={<AlertTriangle size={20} />} color="red"
+
+              {/* My Assigned Assets */}
+              <SmartKpiCard
+                label="My Assigned Assets"
+                icon={<Briefcase size={18} />}
+                color="blue"
+                dataArray={myAssignedAssetsList}
+                totalCount={myStats.myAssignedAssets ?? 0}
+                renderItem={(item) => (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                      {item.asset?.name || '—'}
+                    </span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>
+                      {item.asset?.assetTag}
+                    </span>
+                  </div>
+                )}
+                emptyStateCTA="Browse Assets"
+                onEmptyAction={() => navigate('/assets')}
+                onViewAll={() => navigate('/assets')}
+              />
+
+              {/* My Active Bookings */}
+              <SmartKpiCard
+                label="My Active Bookings"
+                icon={<Calendar size={18} />}
+                color="cyan"
+                dataArray={myUpcomingBookings.slice(0, 3)}
+                totalCount={myStats.myActiveBookings ?? 0}
+                renderItem={(item) => (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                      {item.asset?.name || '—'}
+                    </span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>
+                      {format(new Date(item.startTime), 'h:mm a')}
+                    </span>
+                  </div>
+                )}
+                emptyStateCTA="+ Book a Resource"
+                onEmptyAction={() => navigate('/bookings/new')}
+                onViewAll={() => navigate('/bookings')}
+              />
+
+              {/* My Pending Requests */}
+              <SmartKpiCard
+                label="My Pending Requests"
+                icon={<Send size={18} />}
+                color="purple"
+                dataArray={myPendingRequestsList}
+                totalCount={myStats.myPendingRequests ?? 0}
+                renderItem={(item) => (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                      {item.asset?.name || '—'}
+                    </span>
+                    <span style={{ fontSize: 11, color: '#8b5cf6', flexShrink: 0 }}>Pending</span>
+                  </div>
+                )}
+                emptyStateCTA="+ Raise Request"
+                onEmptyAction={() => setShowTransferModal(true)}
+                onViewAll={() => navigate('/allocations?tab=transfers')}
+              />
+
+              {/* My Items in Repair */}
+              <SmartKpiCard
+                label="My Items in Repair"
+                icon={<Wrench size={18} />}
+                color="amber"
+                dataArray={myRepairsList}
+                totalCount={myStats.myItemsInRepair ?? 0}
+                renderItem={(item) => (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                      {item.asset?.name || '—'}
+                    </span>
+                    <span style={{ fontSize: 11, color: '#f59e0b', flexShrink: 0 }}>
+                      {item.status === 'Pending' ? 'Pending' :
+                       item.status === 'InProgress' ? 'In Progress' : item.status}
+                    </span>
+                  </div>
+                )}
+                onViewAll={() => navigate('/maintenance')}
+              />
+
+              {/* Overdue Returns — critical alert */}
+              <SmartKpiCard
+                label="Overdue Returns"
+                icon={<AlertTriangle size={18} />}
+                color="red"
+                dataArray={myOverdueAllocationsList}
+                totalCount={myStats.myOverdueReturns ?? 0}
+                criticalAlert
                 pulse={(myStats.myOverdueReturns ?? 0) > 0}
-                sub={(myStats.myOverdueReturns ?? 0) > 0 ? 'Return ASAP!' : undefined}
-                onClick={() => navigate('/allocations?status=Overdue')} />
+                renderItem={(item) => {
+                  const daysLate = item.expectedReturnDate
+                    ? Math.floor((Date.now() - new Date(item.expectedReturnDate).getTime()) / 86400000)
+                    : null;
+                  return (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                        {item.asset?.assetTag || item.asset?.name || '—'}
+                      </span>
+                      <span style={{ fontSize: 11, color: '#ef4444', flexShrink: 0, fontWeight: 600 }}>
+                        {daysLate !== null ? `${daysLate}d late` : 'Overdue'}
+                      </span>
+                    </div>
+                  );
+                }}
+                onViewAll={() => navigate('/allocations?status=Overdue')}
+              />
+
             </div>
           </div>
 

@@ -310,6 +310,35 @@ export const getMyDashboardStats = async (req: AuthRequest, res: Response): Prom
         .lean(),
     ]);
 
+    // Mini-lists for SmartKpiCards (max 3 items each)
+    const [myOverdueAllocationsList, myRepairsList, myPendingRequestsList, myAssignedAssetsList] =
+      await Promise.all([
+        Allocation.find({ allocatedTo: userId, status: 'Overdue' })
+          .populate('asset', 'name assetTag')
+          .sort({ expectedReturnDate: 1 })
+          .limit(3)
+          .lean(),
+        MaintenanceRequest.find({
+          raisedBy: userId,
+          status: { $in: ['Pending', 'Approved', 'TechnicianAssigned', 'InProgress'] },
+        })
+          .populate('asset', 'name assetTag')
+          .sort({ createdAt: -1 })
+          .limit(3)
+          .lean(),
+        TransferRequestModel.find({ requestedBy: userId, status: 'Requested' })
+          .populate('asset', 'name assetTag')
+          .populate('toUser', 'name')
+          .sort({ createdAt: -1 })
+          .limit(3)
+          .lean(),
+        Allocation.find({ allocatedTo: userId, status: 'Active' })
+          .populate('asset', 'name assetTag category')
+          .sort({ allocationDate: -1 })
+          .limit(3)
+          .lean(),
+      ]);
+
     res.json({
       stats: {
         myAssignedAssets,
@@ -321,6 +350,11 @@ export const getMyDashboardStats = async (req: AuthRequest, res: Response): Prom
       myActiveAllocations,
       myUpcomingReturns,
       myUpcomingBookings,
+      // Mini-lists
+      myOverdueAllocationsList,
+      myRepairsList,
+      myPendingRequestsList,
+      myAssignedAssetsList,
     });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
