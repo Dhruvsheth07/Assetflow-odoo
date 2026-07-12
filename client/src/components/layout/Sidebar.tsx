@@ -17,6 +17,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Bell,
+  User,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -317,9 +318,9 @@ const Sidebar: React.FC<{
               <div
                 className="avatar"
                 title={!open ? user?.name : undefined}
-                style={{ width: 30, height: 30, fontSize: 11, flexShrink: 0 }}
+                style={{ width: 30, height: 30, fontSize: 11, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
-                {initials}
+                <User size={16} />
               </div>
 
               {/* Name / role */}

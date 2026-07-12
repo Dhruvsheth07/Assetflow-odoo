@@ -5,7 +5,7 @@ import {
   Package, CheckCircle, Wrench, Calendar, ArrowRightLeft,
   AlertTriangle, Plus, RefreshCw, CornerDownLeft,
   Briefcase, Send, Bell, Clock, ChevronRight,
-  Package2, Wrench as WrenchIcon,
+  Package2, Wrench as WrenchIcon, CalendarCheck
 } from 'lucide-react';
 import { assetsApi, notificationsApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +15,7 @@ import showToast from '../../lib/toast';
 import { format, isToday, isTomorrow, formatDistanceToNow, isThisWeek } from 'date-fns';
 import ReturnAssetModal from '../../components/modals/ReturnAssetModal';
 import TransferRequestModal from '../../components/modals/TransferRequestModal';
+import BookResourceModal from '../../components/modals/BookResourceModal';
 
 // ─── Icon map for notification types — all use product theme tokens ──────────
 const notifIcon = (type: string) => {
@@ -142,6 +143,7 @@ const Dashboard: React.FC = () => {
   const [scheduleTab, setScheduleTab] = useState<'Bookings' | 'Returns'>('Bookings');
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [showTransferModal, setShowTransferModal] = useState(false);
+  const [showBookingModal, setShowBookingModal] = useState(false);
 
   // Global stats (Admin / Manager / DeptHead only)
   const { data: globalData, isLoading: globalLoading, refetch: refetchGlobal } = useQuery({
@@ -194,11 +196,6 @@ const Dashboard: React.FC = () => {
     }
   }, [myStats.myOverdueReturns, user?._id]);
 
-  const handleRefresh = () => {
-    refetchMy();
-    refetchNotif();
-    if (!isEmployee) refetchGlobal();
-  };
 
   // ─── Bookings grouped by date ───────────────────────────────────────────────
   const bookingGroups = groupByDate(myUpcomingBookings, (b: any) =>
@@ -216,17 +213,9 @@ const Dashboard: React.FC = () => {
       {/* ═══ Header ═══════════════════════════════════════════════════════════ */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">
-            {new Date().toLocaleDateString('en-US', {
-              weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-            })}
-          </p>
+          <h1 className="page-title">My Workspace</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={handleRefresh} className="btn btn-secondary">
-            <RefreshCw size={14} /> Refresh
-          </button>
           {canManageAssets && (
             <button onClick={() => navigate('/assets/new')} className="btn btn-primary">
               <Plus size={14} /> Register Asset
@@ -310,7 +299,7 @@ const Dashboard: React.FC = () => {
                       </div>
                     )}
                     emptyStateCTA="+ Book a Resource"
-                    onEmptyAction={() => navigate('/bookings/new')}
+                    onEmptyAction={() => setShowBookingModal(true)}
                     onViewAll={() => navigate('/bookings')}
                   />
                   <SmartKpiCard
@@ -373,7 +362,7 @@ const Dashboard: React.FC = () => {
                 <div style={{ maxHeight: 300, overflowY: 'auto' }}>
                   {scheduleTab === 'Bookings' ? (
                     myUpcomingBookings.length === 0
-                      ? <EmptyState message="No upcoming bookings." cta="Book a Resource" onCta={() => navigate('/bookings/new')} />
+                      ? <EmptyState message="No upcoming bookings." cta="Book a Resource" onCta={() => setShowBookingModal(true)} />
                       : Object.entries(bookingGroups).map(([dateKey, items]) => (
                           <div key={dateKey}>
                             <div style={{ padding: '6px 14px 3px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--border-light)' }}>{dateKey}</div>
@@ -472,8 +461,8 @@ const Dashboard: React.FC = () => {
               {/* Quick Actions Panel (Moved to Right Column) */}
               <Panel title="Quick Actions" icon={<CheckCircle size={15} />}>
                 <div className="flex flex-col gap-3 p-4">
-                  <button onClick={() => navigate('/bookings/new')} className="btn btn-secondary w-full justify-center text-[13px] py-2">
-                    Book Resource
+                  <button onClick={() => setShowBookingModal(true)} className="btn btn-secondary w-full justify-center text-[13px] py-2">
+                    <CalendarCheck size={14} style={{ marginRight: 6 }} /> Book Resource
                   </button>
                   <button onClick={() => setShowReturnModal(true)} className="btn btn-secondary w-full justify-center text-[13px] py-2">
                     Initiate Return
@@ -499,6 +488,11 @@ const Dashboard: React.FC = () => {
         <TransferRequestModal
           allocations={myActiveAllocations}
           onClose={() => setShowTransferModal(false)}
+        />
+      )}
+      {showBookingModal && (
+        <BookResourceModal
+          onClose={() => setShowBookingModal(false)}
         />
       )}
     </div>
