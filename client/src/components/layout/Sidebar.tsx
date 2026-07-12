@@ -427,8 +427,8 @@ const Sidebar: React.FC<{
         <div style={{
           position: 'fixed',
           left: 12 + width + 12, // 12px sidebar left + sidebar width + 12px gap
-          top: 12,
           bottom: 12,
+          height: '40vh',
           width: 380,
           background: 'rgba(14, 16, 23, 0.92)',
           border: '1px solid rgba(255,255,255,0.08)',

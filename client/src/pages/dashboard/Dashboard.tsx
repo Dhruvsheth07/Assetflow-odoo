@@ -281,21 +281,12 @@ const Dashboard: React.FC = () => {
           )}
 
           {/* ═══ Main Content Layout ══════════════════════════════════════════ */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 340px',
-            gap: 24,
-            alignItems: 'start',
-          }}>
-            {/* LEFT COLUMN: Workspace + Actions */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-start">
+            {/* LEFT COLUMN: Workspace */}
+            <div className="lg:col-span-8 flex flex-col gap-6">
               <div>
                 <SectionTitle title="My Workspace" sub="Your personal metrics" />
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                  gap: 14,
-                }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 w-full">
                   <SmartKpiCard
                     label="My Assigned Assets" icon={<Briefcase size={18} />}
                     dataArray={myAssignedAssetsList} totalCount={myStats.myAssignedAssets ?? 0}
@@ -369,18 +360,10 @@ const Dashboard: React.FC = () => {
                   />
                 </div>
               </div>
-
-              <Panel title="Quick Actions" icon={<CheckCircle size={15} />}>
-                <div style={{ padding: '12px 14px', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  <button onClick={() => navigate('/bookings/new')} className="btn btn-secondary" style={{ fontSize: 13 }}>Book Resource</button>
-                  <button onClick={() => setShowReturnModal(true)} className="btn btn-secondary" style={{ fontSize: 13 }}>Initiate Return</button>
-                  <button onClick={() => setShowTransferModal(true)} className="btn btn-secondary" style={{ fontSize: 13 }}>Request Transfer</button>
-                </div>
-              </Panel>
             </div>
 
-            {/* RIGHT COLUMN: Schedule + Notifications */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {/* RIGHT COLUMN: Schedule, Notifications, Actions */}
+            <div className="lg:col-span-4 flex flex-col gap-6">
               <Panel
                 title="Upcoming Schedule"
                 sub={scheduleTab === 'Bookings' ? 'Your resource bookings' : 'Asset return deadlines'}
@@ -483,6 +466,21 @@ const Dashboard: React.FC = () => {
                       </div>
                     ))
                   )}
+                </div>
+              </Panel>
+
+              {/* Quick Actions Panel (Moved to Right Column) */}
+              <Panel title="Quick Actions" icon={<CheckCircle size={15} />}>
+                <div className="flex flex-col gap-3 p-4">
+                  <button onClick={() => navigate('/bookings/new')} className="btn btn-secondary w-full justify-center text-[13px] py-2">
+                    Book Resource
+                  </button>
+                  <button onClick={() => setShowReturnModal(true)} className="btn btn-secondary w-full justify-center text-[13px] py-2">
+                    Initiate Return
+                  </button>
+                  <button onClick={() => setShowTransferModal(true)} className="btn btn-secondary w-full justify-center text-[13px] py-2">
+                    Request Transfer
+                  </button>
                 </div>
               </Panel>
             </div>
